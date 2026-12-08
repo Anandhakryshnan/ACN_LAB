@@ -1,0 +1,91 @@
+========================================
+1. TCP CLIENT-SERVER COMMUNICATION
+========================================
+Concept: Connection-oriented communication over loopback IP 127.0.0.1. The client sends an integer, and the server computes its square and replies.
+
+SERVER ALGORITHM
+1. Start the program.
+2. Prompt the user and read the port number to listen on.
+3. Create a TCP stream socket using socket(AF_INET, SOCK_STREAM, 0).
+4. Enable address reuse (SO_REUSEADDR) so the port can be reused immediately after closing.
+5. Configure the server address with IPv4 (AF_INET), loopback IP 127.0.0.1, and the user-entered port in network byte order.
+6. Bind the socket to 127.0.0.1 and the entered port using bind().
+7. Put the socket in passive listening mode using listen() to queue incoming connection requests.
+8. Wait for and accept a client connection using accept() (completes the 3-way handshake and creates a client socket).
+9. Receive the integer from the client using recv() and convert it from network byte order to host byte order.
+10. Compute the square of the integer (result = num * num).
+11. Convert the result back to network byte order and send it to the client using send().
+12. Close both the connected client socket and the listening server socket using close().
+13. Stop.
+
+CLIENT ALGORITHM
+1. Start the program.
+2. Prompt the user and read the target server port number.
+3. Create a TCP stream socket using socket(AF_INET, SOCK_STREAM, 0).
+4. Configure the server address with IPv4, IP 127.0.0.1, and the entered port number.
+5. Initiate a connection to the server using connect().
+6. Prompt the user to enter an integer value.
+7. Convert the integer to network byte order and transmit it to the server using send().
+8. Wait for and receive the server's reply using recv(), then convert it back to host byte order.
+9. Display the result received from the server.
+10. Close the socket using close() and stop.
+
+========================================
+2. DISTANCE-VECTOR ROUTING
+========================================
+Formula: Cost(X -> Y) = min over all neighbors V of [ Link_Cost(X, V) + Advertised_Dist(V, Y) ]
+
+ALGORITHM
+1. Start the program.
+2. Read the local router's name (e.g., A) from the user.
+3. Read the total number of destinations in the network and their names.
+4. Read the number of directly connected neighbor routers, along with each neighbor's name and direct link cost.
+5. Read the distance vector (advertised distances to every destination) reported by each neighbor.
+6. Execute Routing Table Calculation:
+   - Loop through each destination in the network.
+   - If the destination is the local router itself, set minimum cost to 0 and next hop to Local.
+   - Otherwise, initialize minimum cost to infinity (999) and best next hop to none.
+   - For each neighbor, compute: Total Cost = Direct Link Cost + Neighbor's Advertised Distance to that destination.
+   - Compare the Total Cost across all neighbors, select the lowest value as the Minimum Cost, and set that neighbor as the Best Next Hop.
+7. Display the initial routing table (Destination, Minimum Cost, Best Next Hop, and cost via each neighbor).
+8. Prompt the user to simulate a topology change by selecting a neighbor index, a destination index, and entering a new advertised distance.
+9. Update the advertised distance table with the new value.
+10. Re-run the Routing Table Calculation using the updated distance vector.
+11. Display the updated routing table to show any changes in minimum cost or best next hop.
+12. Stop.
+
+========================================
+3. STOP-AND-WAIT OVER UDP
+========================================
+Concept: Reliable single-packet delivery over connectionless UDP using sequence numbers (0 or 1), acknowledgements (ACK), and a retransmission timer.
+
+SENDER ALGORITHM
+1. Start the program.
+2. Read the receiver port number, sequence number (0 or 1), timeout duration in seconds, maximum retry limit, and message text from the user.
+3. Create a UDP datagram socket using socket(AF_INET, SOCK_DGRAM, 0).
+4. Set a receive timeout (SO_RCVTIMEO) on the socket using setsockopt() so recvfrom() unblocks if an ACK is missed.
+5. Configure the receiver address with IP 127.0.0.1 and the entered port number.
+6. Build the data frame containing the sequence number, ACK flag = 0, and the user's message.
+7. Initialize attempt counter = 0 and ack_received = 0.
+8. Repeat while attempt < max_retries and ack_received == 0:
+   - Increment attempt by 1.
+   - Transmit the data frame to the receiver using sendto().
+   - Wait for an incoming reply using recvfrom().
+   - Case A (Timeout): If recvfrom() times out before an ACK arrives, print a timeout message and continue the loop to retransmit the same frame.
+   - Case B (Prompt ACK): If a packet arrives with ACK flag == 1 and matching sequence number, print a success message and set ack_received = 1 to exit the loop.
+9. If ack_received == 0 after exhausting all retries, display a transmission failure message.
+10. Close the UDP socket using close() and stop.
+
+RECEIVER ALGORITHM
+1. Start the program.
+2. Read the listening port number and the ACK-drop test choice (1 = drop first ACK, 0 = reply immediately) from the user.
+3. Create a UDP datagram socket using socket(AF_INET, SOCK_DGRAM, 0).
+4. Bind the socket to 127.0.0.1 and the entered port number using bind().
+5. Initialize a packet counter (packets_seen = 0).
+6. Enter a loop to receive incoming frames:
+   - Call recvfrom() to read a packet and store the sender's address.
+   - Check that the packet is a data frame (ACK flag == 0) and increment packets_seen.
+   - Display the received sequence number and message.
+   - Simulated Loss Branch: If drop simulation is enabled (1) and packets_seen == 1, do not send an ACK and return to waiting for the sender's retransmission.
+   - Normal Reply Branch: Build an ACK packet with the matching sequence number and ACK flag = 1, send it back to the sender using sendto(), and exit the loop.
+7. Close the UDP socket using close() and stop.
